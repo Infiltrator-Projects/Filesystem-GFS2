@@ -12,7 +12,7 @@ The independent engine implements the restricted offline read-only subset descri
 
 Independent populated-media payload comparison, extended-hash and overflow directory traversal, full allocation ownership reconciliation, multiple journal recognition and correct recovery, distributed locking and fencing, native mutation, format, check/repair, defragmentation and interruption recovery, BOOT and kernel integration. Do not advertise these operations before their implementation and qualification.
 
-Publication of the bounded read-only runtime is gated by the actual development and package qualification workflow. It does not establish any of the outstanding capabilities.
+[v0.1.1 runtime release](https://github.com/Infiltrator-Projects/Filesystem-GFS2/releases/tag/v0.1.1) contains the portable amd64 DEB and native RUN. Publication is distinct from qualification of additional features. It does not establish any of the outstanding capabilities.
 
 ### Mounted volume lifetime
 
