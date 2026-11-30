@@ -15,7 +15,7 @@ Independent native Global File System 2 provider using only Common V2 and partit
 
 `make check` uses the pinned Common V2 header. The release workflow requires the actual qualification job, including independent mkfs.gfs2 media, populated byte fixtures, malformed-media tests, and sanitizer runs, before publishing the native RUN and portable DEB. The formatter is an independent test oracle only; it is not invoked by the provider.
 
-The source-downloading installer builds the hosted module and installs `/System/Filesystems/GFS2.so` plus `/System/Resources/Documentation/Filesystem-GFS2.pdf`. The documentation-only v0.0.1 release remains immutable; v0.1.0 is a candidate until published. Import-free development tests do not qualify the module for actual UEFI execution. Independent populated-media payload interoperability remains an open qualification item.
+The source-downloading installer builds the hosted module and installs `/System/Filesystems/GFS2.so` plus `/System/Resources/Documentation/Filesystem-GFS2.pdf`. The documentation-only v0.0.1 release remains immutable; [v0.1.1 runtime release](https://github.com/Infiltrator-Projects/Filesystem-GFS2/releases/tag/v0.1.1) contains the portable amd64 DEB and native RUN. Publication is distinct from qualification of additional features. Import-free development tests do not qualify the module for actual UEFI execution. Independent populated-media payload interoperability remains an open qualification item.
 
 ## References
 
