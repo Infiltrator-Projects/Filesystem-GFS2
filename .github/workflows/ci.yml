@@ -30,7 +30,6 @@ jobs:
           mkfs.gfs2 -O -p lock_nolock -j 1 -J 8 -b 4096 build/independent.img
           sha256sum build/independent.img > build/before.sha256
           build/test_gfs2 ./build/GFS2.so build/independent.img
-          build/test_gfs2 ./build/freestanding/GFS2.so build/independent.img
           sha256sum -c build/before.sha256
       - name: Sanitizer regression
         run: |

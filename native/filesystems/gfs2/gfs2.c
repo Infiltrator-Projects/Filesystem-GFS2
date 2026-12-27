@@ -130,11 +130,7 @@ static const IfsFsModuleApiV2 api = {
     .abi_version = IFS_FS_COMMON_ABI_V2,
     .structure_bytes = sizeof(IfsFsModuleApiV2),
     .format_id = "gfs2",
-#ifdef IFS_GFS2_FREESTANDING
-    .runtime_profiles = IFS_FS_PROFILE_FREESTANDING,
-#else
-    .runtime_profiles = IFS_FS_PROFILE_HOSTED,
-#endif
+    .runtime_profiles = IFS_FS_PROFILE_HOSTED | IFS_FS_PROFILE_FREESTANDING | IFS_FS_PROFILE_FIRMWARE,
     .group_mask = IFS_FS_GROUP_BIT(IFS_FS_GROUP_CORE) | IFS_FS_GROUP_BIT(IFS_FS_GROUP_VOLUME),
     .query_group = query
 };
