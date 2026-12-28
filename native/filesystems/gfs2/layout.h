@@ -160,6 +160,7 @@ static uint8_t *bitptr(Bitmap *m,unsigned index)
     unsigned at=index/4;
     if(at<B-128)return m->bit[0]+128+at;
     at-=B-128;
+    if(at/(B-24)>=MAX_RG-1)return NULL;
     return m->bit[1+at/(B-24)]+24+at%(B-24);
 }
 static int claim(State *s,Bitmap *m,unsigned b,unsigned what)
@@ -167,7 +168,7 @@ static int claim(State *s,Bitmap *m,unsigned b,unsigned what)
     if(b<s->first||b>=s->end)return IFS_FS_CORRUPT;
     unsigned bit=b-s->first,shift=(bit%4)*2;
     uint8_t *p=bitptr(m,bit);
-    if((*p>>shift)&3)return IFS_FS_CORRUPT;
+    if(!p||((*p>>shift)&3)return IFS_FS_CORRUPT;
     *p|=(uint8_t)(what<<shift);s->free--;s->dinodes+=what==3;return 0;
 }
 static int describe(State *s,Bitmap *m)
