@@ -4,7 +4,7 @@
  * durable before the new log head is published. A clean head follows
  * only after every metadata block is home. No auxiliary disk records.
  */
-enum { TX_MAX=MAX_RG+STRIDE+5 };
+enum { TX_MAX=(B-72)/8 };
 typedef struct {
     unsigned count,addr[TX_MAX],seen[TX_MAX];
     uint8_t data[TX_MAX][B];
@@ -76,12 +76,12 @@ static int render(Volume *v,State *s,Batch *out)
         unsigned addr=ino(i),n=blocks(f->size),ind=indirs(n);
         dinode(p,addr,f->formal,MODE_FILE|0644,0,f->size,n,f->stamp);
         for(unsigned k=0;k<(ind?ind:n);k++)
-            p64(p+DINODE_BYTES+8*k,ind?addr+k+1:ptr_at(f,k));
+            p64(p+DINODE_BYTES+8*k,ind?f->indirect[k]:ptr_at(f,k));
         rc=record_page(v,out,addr,p);
         for(unsigned j=0;!rc&&j<ind;j++){
             meta(p,5);
             for(unsigned k=0;k<FAN&&j*FAN+k<n;k++)p64(p+24+8*k,ptr_at(f,j*FAN+k));
-            rc=record_page(v,out,addr+j+1,p);
+            rc=record_page(v,out,f->indirect[j],p);
         }
     }
     return rc;
@@ -125,7 +125,11 @@ static int decode(Volume *v,State *s)
         unsigned n=blocks(f->size),ind=indirs(n);
         for(unsigned j=0;j<n;j++){
             if(ind&&j%FAN==0){
-                rc=read_view(v,ino(i)+1+j/FAN,ptr);if(rc)return rc;
+                uint64_t meta_block=be64(p+DINODE_BYTES+8*(j/FAN));
+                if(meta_block<USER||meta_block>=FIRST||(meta_block-USER)%STRIDE==0)
+                    return IFS_FS_CORRUPT;
+                f->indirect[j/FAN]=(unsigned)meta_block;
+                rc=read_view(v,(unsigned)meta_block,ptr);if(rc)return rc;
             }
             uint64_t a=be64(ind?ptr+24+(j%FAN)*8:p+DINODE_BYTES+j*8);
             if(a<FIRST||a>=s->end)return IFS_FS_CORRUPT;
@@ -168,7 +172,7 @@ static int read_log(Volume *v)
     for(unsigned j=0;j<count;j++){
         uint64_t b=be64(p+72+8*j);
         if(!((b>=RG&&b<RG+MAX_RG)||b==ROOT||b==INUM||b==STATFS||b==QUOTA||
-             (b>=USER&&b<ino(FILES))))return IFS_FS_CORRUPT;
+             (b>=USER&&b<FIRST)))return IFS_FS_CORRUPT;
         for(unsigned k=0;k<j;k++)if(b==q->addr[k])return IFS_FS_CORRUPT;
         q->addr[j]=(unsigned)b;q->seen[j]=0;
         rc=disk_block(v,RING+(tail+j+1)%JLEN,q->data[j]);if(rc)return rc;

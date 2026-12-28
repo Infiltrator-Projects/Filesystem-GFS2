@@ -388,7 +388,7 @@ static int volume_query(void *volume, IfsFsVolumeInfoV2 *info)
     Volume *v = volume;
     if (!v || !info || info->structure_bytes < sizeof(*info)) return IFS_FS_INVALID;
     info->variant = FS_FORMAT;
-    info->max_name_bytes = v->state?63u:255u;
+    info->max_name_bytes = 255u;
     info->block_bytes = v->block;
     info->total_bytes = v->host->volume_bytes;
     info->free_bytes = v->free_blocks * v->block;

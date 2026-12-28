@@ -2,11 +2,12 @@
  * GFS2 format 1802. Native structures described by gfs2_ondisk.h and
  * gfs2-utils c2770f5. All I/O, clocks and entropy come from Common V2.
  */
-enum { B=4096, RG=17, MAX_RG=33, FILES=20, NAME_LIMIT=63, RUNS=64,
-       MAX_DATA=16384, FIRST=4096, FAN=509, DIRECT=483,
+enum { B=4096, RG=17, MAX_RG=33, NAME_LIMIT=255, RUNS=64,
+       FIRST=4096, FAN=509, DIRECT=483,
        MASTER=64, ROOT, JINDEX, PERNODE, RINDEX, INUM, STATFS, QUOTA,
        JOURNAL, CHANGE, LOCALSTAT, LOCALINUM, JIND, QC=JIND+5,
-       RING=QC+256, JLEN=2048, USER=RING+JLEN, STRIDE=34 };
+       RING=QC+256, JLEN=2048, USER=RING+JLEN, STRIDE=34,
+       FILES=(FIRST-USER)/STRIDE, MAX_DATA=DIRECT*FAN };
 _Static_assert(USER+FILES*STRIDE<=FIRST,"metadata address range");
 typedef struct {unsigned at,n;} Run;
 typedef struct {
@@ -14,6 +15,7 @@ typedef struct {
     unsigned len,size,count,stamp;
     uint64_t formal;
     Run run[RUNS];
+    unsigned indirect[DIRECT];
 } File;
 typedef struct {
     unsigned first,end,length,created,free,dinodes;
@@ -125,6 +127,12 @@ static void system_page(const State *s,unsigned b,uint8_t *p)
     if(b<=PERNODE){directory(s,b,p);return;}
     uint8_t *d=p+DINODE_BYTES;
     unsigned count=s->end-s->first;
+    unsigned room=B-DINODE_BYTES-2*((DIR_HEADER+2+7)&~7u);
+    for(unsigned i=0;i<FILES;i++)if(s->file[i].len){
+        unsigned bytes=(DIR_HEADER+s->file[i].len+7)&~7u;
+        if(bytes>room||blocks(s->file[i].size)>MAX_DATA)return IFS_FS_NO_SPACE;
+        room-=bytes;
+    }
     if(b>=QC){meta(p,14);return;}
     if(b>=JIND){
         meta(p,5);
@@ -183,7 +191,11 @@ static int describe(State *s,Bitmap *m)
         const File *f=s->file+i;if(!f->len)continue;
         int rc=claim(s,m,ino(i),3);if(rc)return rc;
         unsigned n=blocks(f->size),seen=0;
-        for(unsigned j=1;j<=indirs(n);j++){rc=claim(s,m,ino(i)+j,1);if(rc)return rc;}
+        for(unsigned j=0;j<indirs(n);j++){
+            unsigned addr=f->indirect[j];
+            if(addr<USER||addr>=FIRST||(addr-USER)%STRIDE==0)return IFS_FS_CORRUPT;
+            rc=claim(s,m,addr,1);if(rc)return rc;
+        }
         for(unsigned j=0;j<f->count;j++){
             Run r=f->run[j];
             if(r.at<FIRST||r.n>n-seen||!r.n||r.at>=s->end||r.n>s->end-r.at)return IFS_FS_CORRUPT;
