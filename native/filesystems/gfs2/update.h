@@ -84,8 +84,9 @@ static int recover_impl(Volume *v,uint32_t flags,uint64_t *count)
 }
 static int change_entry(Volume *v,const char *src,const char *dest,uint32_t type)
 {
-    int rc=writable(v);if(rc)return rc;
     if(type!=IFS_FS_ENTRY_FILE)return IFS_FS_UNSUPPORTED;
+    if(!v->state)return ex_change(v,dest?IFS_FS_CORE_RENAME:IFS_FS_CORE_CREATE,src,dest,0,NULL,0);
+    int rc=writable(v);if(rc)return rc;
     const State *s=v->state;unsigned n=0;
     int i=find_file(s,src,&n);if(i==-2)return IFS_FS_INVALID;
     if(dest){
@@ -110,6 +111,7 @@ static int change_entry(Volume *v,const char *src,const char *dest,uint32_t type
 }
 static int remove_impl(Volume *v,const char *path)
 {
+    if(!v->state)return ex_change(v,IFS_FS_CORE_REMOVE,path,NULL,0,NULL,0);
     int rc=writable(v);if(rc)return rc;
     unsigned n=0;int i=find_file(v->state,path,&n);
     if(i<0)return i==-2?IFS_FS_INVALID:IFS_FS_NOT_FOUND;
@@ -223,6 +225,7 @@ static int replace(Volume *v,unsigned i,uint64_t at,const uint8_t *src,
 }
 static int change_data(Volume *v,const char *path,uint64_t at,const void *src,unsigned n,int resize)
 {
+    if(!v->state)return ex_change(v,resize?IFS_FS_CORE_TRUNCATE:IFS_FS_CORE_WRITE,path,NULL,at,src,n);
     int rc=writable(v);if(rc)return rc;
     if(!src&&n)return IFS_FS_INVALID;
     const uint64_t capacity=(uint64_t)((const State *)v->state)->end*B;
@@ -237,7 +240,7 @@ static int change_data(Volume *v,const char *path,uint64_t at,const void *src,un
 }
 static int sync_impl(Volume *v)
 {
-    if(!v->state||(v->host->capabilities&IFS_FS_HOST_READ_ONLY))return IFS_FS_ACCESS;
+    if(v->host->capabilities&IFS_FS_HOST_READ_ONLY)return IFS_FS_ACCESS;
     return v->dirty?IFS_FS_BUSY:barrier(v);
 }
 SESSION_CALL(create_file,(void*h,const char*p,uint32_t type),change_entry(v,p,NULL,type))

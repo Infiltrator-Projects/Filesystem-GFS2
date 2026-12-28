@@ -48,7 +48,7 @@ static int mount_volume(const IfsFsHostRuntimeV2 *h,void **out,IfsFsVolumeInfoV2
         uint8_t sb[512];rc=ifs_fs_host_read_bytes_v2(h,SB_OFFSET,sb,sizeof(sb));
         if(!rc&&(be32(sb+36)!=B||be64(sb+56)!=MASTER||be64(sb+88)!=ROOT||
                  !protocol(sb+96,"lock_nolock"))){
-            rc=writer?IFS_FS_UNSUPPORTED:mount_foreign(h,out,info);
+            rc=mount_foreign(h,out,info);
         }else if(!rc){
             Volume *v=new_volume(h);
             if(!v)rc=IFS_FS_NO_MEMORY;
@@ -61,8 +61,8 @@ static int mount_volume(const IfsFsHostRuntimeV2 *h,void **out,IfsFsVolumeInfoV2
                     /* A kernel may rewrite the journal on a volume that
                      * retains the original superblock and inode numbers.
                      * Require a separate clean journal and allocation scan
-                     * for a read. Never retry damage or an I/O failure. */
-                    int retry=!writer&&rc==IFS_FS_UNSUPPORTED&&!v->dirty;
+                     * for either mode. Never retry damage or an I/O failure. */
+                    int retry=rc==IFS_FS_UNSUPPORTED&&!v->dirty&&!v->pending;
                     dispose(v);
                     if(retry)rc=mount_foreign(h,out,info);
                 }
@@ -82,8 +82,13 @@ static int check_impl(Volume *v,uint32_t flags,uint64_t *errors)
 {
     if(!errors||flags)return IFS_FS_INVALID;
     *errors=0;
-    if(!v->state)return IFS_FS_UNSUPPORTED;
     if(v->dirty){*errors=1;return IFS_FS_CORRUPT;}
+    if(!v->state){
+        if(v->host->capabilities&IFS_FS_HOST_READ_ONLY)return IFS_FS_UNSUPPORTED;
+        int status=ex_check(v);
+        if(status==IFS_FS_CORRUPT)*errors=1;
+        return status;
+    }
     Volume *fresh=new_volume(v->host);if(!fresh)return IFS_FS_NO_MEMORY;
     int rc=open_native(fresh);
     if(!rc&&(fresh->seq!=v->seq||fresh->pos!=v->pos||fresh->dirty||

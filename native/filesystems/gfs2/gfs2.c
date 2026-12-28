@@ -115,6 +115,7 @@ static int probe(const IfsFsHostRuntimeV2 *host, uint32_t *variant)
 
 #include "layout.h"
 #include "journal.h"
+#include "exchange.h"
 #include "open.h"
 #include "update.h"
 #include "relocate.h"

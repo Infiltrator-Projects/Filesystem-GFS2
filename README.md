@@ -29,6 +29,12 @@ Run `make check` with the pinned Common headers. The [interoperability workflow]
 
 Boot, live clustered locking, multi-journal replay, extended-hash directories, unrestricted foreign-volume updates and general repair are outside this profile. The technical manual documents the earlier reader baseline. Use the current source and CI results for writable capability and package status.
 
+## Offline Linux exchange
+
+The hosted module can edit clean, exclusively held 4 KiB lock_nolock volumes with one 8 MiB journal after Linux has changed the file layout. It reads the resource index, locates journal0 through the master directory and verifies the ownership of allocated blocks. The root must contain only single-link regular files owned by UID and GID zero, with inline data or direct block pointers. Each file is limited to 483 data blocks. Extended attributes, clustered volumes and extended-hash directories remain unsupported.
+
+Metadata updates use the volume's own log and require durable barriers. If the write fails, close the session. An interrupted transaction on this layout needs native journal recovery before another offline edit. The formatter's relocation and recovery profile is unchanged.
+
 ## References
 
 - [Technical reference PDF](docs/GFS2.pdf)

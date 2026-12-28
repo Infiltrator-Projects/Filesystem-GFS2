@@ -352,7 +352,7 @@ static int load_groups(Volume *v, const Inode *index)
 /* For the supported single-journal offline profile, inspect the complete
  * ring. A dirty newest valid header, ambiguous sequence, corrupted
  * checksum or unknown journal layout is never silently treated as clean. */
-static int clean_journal(const Volume *v, const Inode *journal)
+static int clean_journal(Volume *v, const Inode *journal)
 {
     uint8_t b[BLOCK_MAX];
     uint64_t best = 0;
@@ -378,8 +378,9 @@ static int clean_journal(const Volume *v, const Inode *journal)
             return IFS_FS_CORRUPT;
         uint64_t seq = be64(b + 24);
         if (found && seq == best) return IFS_FS_CORRUPT;
-        if (!found || seq > best) { best = seq; flags = be32(b + 32); found = 1; }
+        if (!found || seq > best) { best = seq; flags = be32(b + 32); found = 1; v->pos = (unsigned)n; }
     }
+    v->seq=best;
     return !found ? IFS_FS_CORRUPT :
         flags & 1u ? IFS_FS_OK : IFS_FS_UNSUPPORTED;
 }
@@ -394,6 +395,7 @@ static int volume_query(void *volume, IfsFsVolumeInfoV2 *info)
     info->free_bytes = v->free_blocks * v->block;
     return IFS_FS_OK;
 }
+static int ex_check(Volume *v);
 static int mount_foreign(const IfsFsHostRuntimeV2 *host, void **out,
                         IfsFsVolumeInfoV2 *info)
 {
@@ -404,7 +406,6 @@ static int mount_foreign(const IfsFsHostRuntimeV2 *host, void **out,
     *out = NULL;
     int rc = probe(host, &variant);
     if (rc != IFS_FS_OK) return rc;
-    if(!(host->capabilities&IFS_FS_HOST_READ_ONLY))return IFS_FS_ACCESS;
     rc = ifs_fs_host_read_bytes_v2(host, SB_OFFSET, sb, sizeof(sb));
     if (rc != IFS_FS_OK) return rc;
     if (!protocol(sb + 96, "lock_nolock")) return IFS_FS_UNSUPPORTED;
@@ -453,7 +454,8 @@ static int mount_foreign(const IfsFsHostRuntimeV2 *host, void **out,
         host->release(host->context, v);
         return rc == IFS_FS_NOT_FOUND ? IFS_FS_CORRUPT : rc;
     }
-    rc = volume_query(v, info);
+    if(!(host->capabilities&IFS_FS_HOST_READ_ONLY))rc=ex_check(v);
+    if(!rc)rc = volume_query(v, info);
     if (!rc) rc = ifs_fs_session_publish_v2(&sessions, &v->session, v, out);
     if (rc) v->host->release(v->host->context, v);
     return rc;

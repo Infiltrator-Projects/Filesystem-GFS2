@@ -74,6 +74,20 @@ jobs:
             trap - EXIT
             fsck.gfs2 -n "$image"
           done
+      - uses: actions/checkout@v4
+        with:
+          repository: Infiltrator-Projects/BOOT
+          ref: c6cb32a05b18610af43f84dd8d33e53874f2e360
+          path: .boot
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Infiltrator-Projects/Libraries
+          ref: 75a99474380a886ca7e8e29205d7e46ebd9f01d0
+          path: .exchange-common
+          persist-credentials: false
+      - name: Exchange both formatted images with Linux, BOOT and fsck.gfs2
+        run: bash tests/kernel-exchange.sh build/GFS2.so
       - name: Sanitizer regression
         run: |
           make clean
@@ -187,6 +201,7 @@ jobs:
             actual=$(dpkg-deb --fsys-tarfile "$package" | tar -tf - | grep -v '/$' | sort)
             test "$actual" = "$expected"
             dpkg-deb -x "$package" "$work/extract"
+            if [[ $package == dist/* ]]; then sha256sum "$work/extract/$so"; fi
             cmp "docs/GFS2.pdf" "$work/extract/$pdf"
             test "$(nm -D --defined-only "$work/extract/$so" | awk '{print $3}')" = infiltrator_filesystem_api_v2
           done
