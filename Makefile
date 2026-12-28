@@ -9,7 +9,7 @@ endif
 CFLAGS ?= -O2
 BASE = -std=c11 -Wall -Wextra -Werror -I Libraries/include
 SRC = native/filesystems/gfs2/gfs2.c
-HDR = native/filesystems/gfs2/reader.h Libraries/include/infiltratr/filesystem_session_v2.h
+HDR = native/filesystems/gfs2/layout.h  native/filesystems/gfs2/reader.h Libraries/include/infiltratr/filesystem_session_v2.h
 .PHONY: all check clean
 all: build/GFS2.so
 build/GFS2.so: $(SRC) $(HDR) Makefile $(BYTE_OBJECT)
@@ -21,9 +21,14 @@ endif
 build/test_gfs2: tests/test_gfs2.c Makefile
 	mkdir -p build
 	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl -pthread
-check: all build/test_gfs2
+build/test_offline: tests/test_offline.c Makefile
+	mkdir -p build
+	$(CC) $(BASE) $(CFLAGS) -o $@ $< -ldl
+check: all build/test_gfs2 build/test_offline
 	test "$$(nm -D --defined-only build/GFS2.so | awk '{print $$3}')" = infiltrator_filesystem_api_v2
 	build/test_gfs2 ./build/GFS2.so
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	for s in 512 4096; do build/test_offline ./build/GFS2.so "$$d/test-$$s.img" $$s; done
 clean:
 	rm -rf build
 

@@ -31,6 +31,13 @@ jobs:
           sha256sum build/independent.img > build/before.sha256
           build/test_gfs2 ./build/GFS2.so build/independent.img
           sha256sum -c build/before.sha256
+      - name: Inspect provider-created media with independent fsck.gfs2
+        run: |
+          set -eu
+          for sector in 512 4096; do
+            build/test_offline ./build/GFS2.so "build/native-$sector.img" "$sector"
+            fsck.gfs2 -n "build/native-$sector.img"
+          done
       - name: Sanitizer regression
         run: |
           make clean

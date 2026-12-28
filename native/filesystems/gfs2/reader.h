@@ -584,8 +584,3 @@ static int mounted_query(void *handle, IfsFsVolumeInfoV2 *out)
     return rc;
 }
 
-static const IfsFsVolumeOpsV2 volume_ops = {
-    .header = {IFS_FS_GROUP_ABI_V2, sizeof(IfsFsVolumeOpsV2),
-               IFS_FS_GROUP_VOLUME, 0, IFS_FS_VOLUME_QUERY},
-    .query = mounted_query
-};

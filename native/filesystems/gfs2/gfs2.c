@@ -112,6 +112,10 @@ static int probe(const IfsFsHostRuntimeV2 *host, uint32_t *variant)
 }
 #include <infiltratr/filesystem_session_v2.h>
 #include "reader.h"
+#include "layout.h"
+static const IfsFsVolumeOpsV2 volume_ops={
+    .header={2,sizeof(volume_ops),IFS_FS_GROUP_VOLUME,0,IFS_FS_VOLUME_QUERY|IFS_FS_VOLUME_FORMAT},
+    .query=mounted_query,.format=format_impl};
 
 static const IfsFsCoreOpsV2 core = {
     .header = {IFS_FS_GROUP_ABI_V2, sizeof(IfsFsCoreOpsV2),
@@ -123,6 +127,7 @@ static const IfsFsCoreOpsV2 core = {
 static const IfsFsGroupHeaderV2 *query(uint32_t id, uint32_t min, uint32_t max)
 {
     if (min > IFS_FS_GROUP_ABI_V2 || max < IFS_FS_GROUP_ABI_V2) return NULL;
+    if (id == IFS_FS_GROUP_FORMAT_PROFILE) return &format_ops.header;
     if (id == IFS_FS_GROUP_CORE) return &core.header;
     return id == IFS_FS_GROUP_VOLUME ? &volume_ops.header : NULL;
 }
@@ -131,7 +136,7 @@ static const IfsFsModuleApiV2 api = {
     .structure_bytes = sizeof(IfsFsModuleApiV2),
     .format_id = "gfs2",
     .runtime_profiles = IFS_FS_PROFILE_HOSTED | IFS_FS_PROFILE_FREESTANDING | IFS_FS_PROFILE_FIRMWARE,
-    .group_mask = IFS_FS_GROUP_BIT(IFS_FS_GROUP_CORE) | IFS_FS_GROUP_BIT(IFS_FS_GROUP_VOLUME),
+    .group_mask = IFS_FS_GROUP_BIT(IFS_FS_GROUP_FORMAT_PROFILE) | IFS_FS_GROUP_BIT(IFS_FS_GROUP_CORE) | IFS_FS_GROUP_BIT(IFS_FS_GROUP_VOLUME),
     .query_group = query
 };
 __attribute__((visibility("default")))
