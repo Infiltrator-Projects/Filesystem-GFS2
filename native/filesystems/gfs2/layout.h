@@ -168,7 +168,7 @@ static int claim(State *s,Bitmap *m,unsigned b,unsigned what)
     if(b<s->first||b>=s->end)return IFS_FS_CORRUPT;
     unsigned bit=b-s->first,shift=(bit%4)*2;
     uint8_t *p=bitptr(m,bit);
-    if(!p||((*p>>shift)&3)return IFS_FS_CORRUPT;
+    if(!p||((*p>>shift)&3))return IFS_FS_CORRUPT;
     *p|=(uint8_t)(what<<shift);s->free--;s->dinodes+=what==3;return 0;
 }
 static int describe(State *s,Bitmap *m)
