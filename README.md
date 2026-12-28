@@ -13,9 +13,11 @@
 - Treat any discovered incompatibility as a defect, even after a stable release. Keep implementation completion, original-system interoperability and release status distinct; explicitly record unverified scope and do not claim full compatibility before it is demonstrated.
 
 
+Read-only BOOT sessions can open a stable, clean image without requesting the writer’s exclusive lock. All updates still require exclusive access and durable writes. A shared read-only session does not coordinate with an external writer.
+
 ## Offline support
 
-The Common V2 provider uses only host callbacks. The published module requires no external runtime libraries. The existing read-only path handles stable, exclusive lock_nolock images with a single clean journal, stuffed directories, ordinary file trees and sparse reads on 512–4096 byte filesystem blocks.
+The Common V2 provider uses only host callbacks. The published module requires no external runtime libraries. The existing read-only path handles stable lock_nolock images with a single clean journal, stuffed directories, ordinary file trees and sparse reads on 512–4096 byte filesystem blocks.
 
 The writable profile uses native GFS2 1802/1900, one resource group and one 8 MiB journal. It accepts 64 MiB–2 GiB media aligned to 4096 bytes, a 4096-byte block, regular files in a stuffed root directory and printable ASCII names up to 255 bytes excluding slash and dot components. Two-level file trees share indirect pages across the resource group. Capacity depends on free space, the root directory, 64 physical runs per file, and the available pointer and journal blocks. The formatter writes the native master directory, per-node files, quota, inum, rindex, statfs and journal structures. Updates require an exclusive durable host. Allocation searches leave the low address range available for system structures and indirect blocks. Full-volume relocation needs spare space for new copies and any requested growth gap.
 

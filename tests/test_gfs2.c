@@ -303,7 +303,12 @@ int main(int argc, char **argv)
             expect(core, &host, &c, IFS_FS_OK);
             void *volume = NULL;
             IfsFsVolumeInfoV2 info = {.structure_bytes = sizeof(info)};
-            assert(core->mount(&host, &volume, &info) == IFS_FS_ACCESS && !volume);
+            /* BOOT and image readers share stable read-only media. No write
+             * permission follows from a successful read-only mount. */
+            assert(core->mount(&host,&volume,&info)==IFS_FS_OK&&volume);
+            assert(core->write(volume,"/proof.bin",0,"X",1)==IFS_FS_ACCESS);
+            assert(core->unmount(volume)==IFS_FS_OK);
+            volume=NULL;
             host.capabilities |= IFS_FS_HOST_EXCLUSIVE;
             int rc = core->mount(&host, &volume, &info);
             if (rc) fprintf(stderr, "mount failed: %d, sector=%u\n", rc, c.sector);

@@ -404,8 +404,7 @@ static int mount_foreign(const IfsFsHostRuntimeV2 *host, void **out,
     *out = NULL;
     int rc = probe(host, &variant);
     if (rc != IFS_FS_OK) return rc;
-    if ((host->capabilities & (IFS_FS_HOST_READ_ONLY | IFS_FS_HOST_EXCLUSIVE)) !=
-        (IFS_FS_HOST_READ_ONLY | IFS_FS_HOST_EXCLUSIVE)) return IFS_FS_ACCESS;
+    if(!(host->capabilities&IFS_FS_HOST_READ_ONLY))return IFS_FS_ACCESS;
     rc = ifs_fs_host_read_bytes_v2(host, SB_OFFSET, sb, sizeof(sb));
     if (rc != IFS_FS_OK) return rc;
     if (!protocol(sb + 96, "lock_nolock")) return IFS_FS_UNSUPPORTED;
