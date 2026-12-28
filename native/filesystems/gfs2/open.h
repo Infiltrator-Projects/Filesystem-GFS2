@@ -57,7 +57,15 @@ static int mount_volume(const IfsFsHostRuntimeV2 *h,void **out,IfsFsVolumeInfoV2
                 if(!rc&&v->dirty&&!writer)rc=IFS_FS_BUSY;
                 if(!rc)rc=volume_query(v,info);
                 if(!rc)rc=ifs_fs_session_publish_v2(&sessions,&v->session,v,out);
-                if(rc)dispose(v);
+                if(rc){
+                    /* A kernel may rewrite the journal on a volume that
+                     * retains the original superblock and inode numbers.
+                     * Require a separate clean journal and allocation scan
+                     * for a read. Never retry damage or an I/O failure. */
+                    int retry=!writer&&rc==IFS_FS_UNSUPPORTED&&!v->dirty;
+                    dispose(v);
+                    if(retry)rc=mount_foreign(h,out,info);
+                }
             }
         }
     }

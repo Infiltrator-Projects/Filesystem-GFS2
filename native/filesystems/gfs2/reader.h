@@ -479,8 +479,7 @@ static int resolve(const Volume *v, const char *path, Inode *i,
     if (rc) return rc;
     *name = path; *length = 1;
     const char *p = path + 1;
-    for (uint32_t depth = 0; *p; ++depth) {
-        if (depth >= 64u) return IFS_FS_UNSUPPORTED;
+    while (*p) {
         uint32_t n = 0;
         while (p[n] && p[n] != '/') {
             if (n == 255u) return IFS_FS_INVALID;
