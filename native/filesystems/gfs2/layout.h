@@ -127,12 +127,6 @@ static void system_page(const State *s,unsigned b,uint8_t *p)
     if(b<=PERNODE){directory(s,b,p);return;}
     uint8_t *d=p+DINODE_BYTES;
     unsigned count=s->end-s->first;
-    unsigned room=B-DINODE_BYTES-2*((DIR_HEADER+2+7)&~7u);
-    for(unsigned i=0;i<FILES;i++)if(s->file[i].len){
-        unsigned bytes=(DIR_HEADER+s->file[i].len+7)&~7u;
-        if(bytes>room||blocks(s->file[i].size)>MAX_DATA)return IFS_FS_NO_SPACE;
-        room-=bytes;
-    }
     if(b>=QC){meta(p,14);return;}
     if(b>=JIND){
         meta(p,5);
@@ -181,6 +175,12 @@ static int claim(State *s,Bitmap *m,unsigned b,unsigned what)
 }
 static int describe(State *s,Bitmap *m)
 {
+    unsigned room=B-DINODE_BYTES-2*((DIR_HEADER+2+7)&~7u);
+    for(unsigned i=0;i<FILES;i++)if(s->file[i].len){
+        unsigned bytes=(DIR_HEADER+s->file[i].len+7)&~7u;
+        if(bytes>room||blocks(s->file[i].size)>MAX_DATA)return IFS_FS_NO_SPACE;
+        room-=bytes;
+    }
     unsigned count=s->end-s->first;
     s->free=count;s->dinodes=0;
     for(unsigned i=0;i<s->length;i++)meta(m->bit[i],i?3:2);
