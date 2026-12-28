@@ -13,22 +13,19 @@
 - Treat any discovered incompatibility as a defect, even after a stable release. Keep implementation completion, original-system interoperability and release status distinct; explicitly record unverified scope and do not claim full compatibility before it is demonstrated.
 
 
-Independent native Global File System 2 provider using only Common V2 and partition-relative host I/O. This is a bounded offline reader, not a clustered filesystem writer.
+## Offline support
 
-## Supported media and operations
+The Common V2 provider uses only host callbacks. The published module requires no external runtime libraries. The existing read-only path handles stable, exclusive lock_nolock images with a single clean journal, stuffed directories, ordinary file trees and sparse reads on 512–4096 byte filesystem blocks.
 
-- GFS2 filesystem format 1802 and multihost format 1900; 512–4096-byte filesystem blocks.
-- Recognition validates superblock geometry, lock protocol and master/root dinode identities.
-- Read-only mount requires a stable, exclusively held host, lock_nolock, one clean journal, and the supported resource-group and namespace layouts.
-- Native rindex and resource bitmaps establish measured free space and allocation states. Directory and file lookup validate actual inode identities, directory hashes and metadata boundaries.
-- Stuffed directories, stuffed files, ordinary direct/indirect data pointers and sparse file reads; CORE probe/mount/stat/list/read and VOLUME query.
-- Extended-hash directory traversal, unqualified journalled data layouts, multiple journals, dirty journal recovery, clustered mount, mutation, formatting, repair, allocation maps, defragmentation and physical BOOT/kernel integration are not supported. Unsupported callbacks are absent or reject the media profile.
+The writable profile uses native GFS2 1802/1900, one resource group and one 8 MiB journal. It accepts 64 MiB–2 GiB media aligned to 4096 bytes, a 4096-byte block, up to 20 regular root files, names of 1–63 printable ASCII bytes excluding slash and dot components, up to 64 MiB and 64 physical runs per file. The formatter writes the native master directory, per-node files, quota, inum, rindex, statfs and journal structures. Updates require an exclusive durable host. Allocation searches leave the low address range available for system structures and indirect blocks. Full-volume relocation needs spare space for new copies and any requested growth gap.
 
-## Build and release
+Create, rename, remove, write and truncate use new data blocks. The native log descriptor and metadata images reach stable storage before publication of a journal head. Home metadata and the clean head follow in that order. Interrupted mounted sessions must be closed. On reopen, recovery validates every target against a regenerated resource map and namespace before replaying a pending transaction. A read-only host cannot replay a dirty log. A writer refuses foreign geometries, unsupported layouts and unrecognised transactions.
 
-`make check` uses the pinned Common V2 header. The release workflow requires the actual qualification job, including independent mkfs.gfs2 media, populated byte fixtures, malformed-media tests, and sanitizer runs, before publishing the native RUN and portable DEB. The formatter is an independent test oracle only; it is not invoked by the provider.
+## Verification and remaining scope
 
-The source-downloading installer builds the hosted module and installs `/System/Filesystems/GFS2.so` plus `/System/Resources/Documentation/Filesystem-GFS2.pdf`. The documentation-only v0.0.1 release remains immutable; [v0.1.1 runtime release](https://github.com/Infiltrator-Projects/Filesystem-GFS2/releases/tag/v0.1.1) contains the portable amd64 DEB and native RUN. Publication is distinct from qualification of additional features. Import-free development tests do not qualify the module for actual UEFI execution. Independent populated-media payload interoperability remains an open qualification item.
+Run `make check` with the pinned Common headers. The [interoperability workflow](https://github.com/Infiltrator-Projects/Filesystem-GFS2/actions/runs/52209516696) uses disposable files for independent mkfs.gfs2 input, fsck.gfs2 inspection and kernel mounts of clean and interrupted copies. It compares a 16,515,075-byte file and the neighbouring file after replay. The separate media job exercises the packaged module with the Defragmenter consumer. These utilities and kernel mounts are confined to tests.
+
+Boot, live clustered locking, multi-journal replay, extended-hash directories, unrestricted foreign-volume updates and general repair are outside this profile. The technical manual documents the earlier reader baseline. Use the current source and CI results for writable capability and package status.
 
 ## References
 
