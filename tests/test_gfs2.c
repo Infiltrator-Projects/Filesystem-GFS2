@@ -280,11 +280,10 @@ int main(int argc, char **argv)
     assert(ifs_fs_api_v2_valid(api, "gfs2"));
     const IfsFsCoreOpsV2 *core =
         (const IfsFsCoreOpsV2 *)ifs_fs_group_v2(api, IFS_FS_GROUP_CORE);
-    assert(core && core->header.capabilities == (IFS_FS_CORE_PROBE | IFS_FS_CORE_MOUNT |
-           IFS_FS_CORE_STAT | IFS_FS_CORE_LIST | IFS_FS_CORE_READ));
-    assert(core->mount && core->read && !core->write &&
+    assert(core && core->header.capabilities == IFS_FS_CORE_ALL);
+    assert(core->mount && core->read && core->write && core->rename && core->create && core->truncate && core->remove &&
            ifs_fs_group_v2(api, IFS_FS_GROUP_VOLUME) &&
-           !ifs_fs_group_v2(api, IFS_FS_GROUP_DEFRAG));
+           ifs_fs_group_v2(api, IFS_FS_GROUP_DEFRAG));
     struct context c = {.fd = -1, .size = SIZE};
     IfsFsHostRuntimeV2 host = {
         .abi_version = 2, .structure_bytes = sizeof(host),
@@ -347,6 +346,6 @@ int main(int argc, char **argv)
     }
     if (c.fd >= 0) assert(close(c.fd) == 0);
     assert(dlclose(lib) == 0);
-    puts("GFS2 bounded offline Common V2 reader PASS (no mutation claim)");
+    puts("GFS2 bounded offline Common V2 reader PASS");
     return 0;
 }

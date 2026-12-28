@@ -9,7 +9,7 @@ endif
 CFLAGS ?= -O2
 BASE = -std=c11 -Wall -Wextra -Werror -I Libraries/include
 SRC = native/filesystems/gfs2/gfs2.c
-HDR = native/filesystems/gfs2/layout.h  native/filesystems/gfs2/reader.h Libraries/include/infiltratr/filesystem_session_v2.h
+HDR = $(wildcard native/filesystems/gfs2/*.h) native/filesystems/gfs2/layout.h  native/filesystems/gfs2/reader.h Libraries/include/infiltratr/filesystem_session_v2.h
 .PHONY: all check clean
 all: build/GFS2.so
 build/GFS2.so: $(SRC) $(HDR) Makefile $(BYTE_OBJECT)
