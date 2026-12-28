@@ -35,16 +35,111 @@ jobs:
         run: |
           set -eu
           for sector in 512 4096; do
-            build/test_offline ./build/GFS2.so "build/native-$sector.img" "$sector"
+            build/test_offline ./build/GFS2.so "build/native-$sector.img" "$sector" "build/dirty-$sector.img"
             fsck.gfs2 -n "build/native-$sector.img"
+          done
+      - name: Mount clean and interrupted copies using the independent kernel implementation
+        run: |
+          set -euo pipefail
+          if ! sudo modprobe gfs2; then
+            sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
+            sudo modprobe gfs2
+          fi
+          mkdir build/oracle
+          python3 - <<'PY'
+          with open("build/expected", "wb") as f:
+              for b in range(4033):
+                  page = bytearray((j ^ b ^ 0xa5) & 255 for j in range(4096))
+                  if b == 0:
+                      page[4093:] = b"ABC"
+                  if b == 1:
+                      page[:3] = b"DEF"
+                  f.write(page[:min(4096,16515075-b*4096)])
+          PY
+          test "$(stat -c %s build/expected)" = 16515075
+          for image in build/native-4096.img build/dirty-512.img; do
+            loop=$(sudo losetup --find --show "$image")
+            cleanup() {
+              if mountpoint -q build/oracle; then sudo umount build/oracle; fi
+              sudo losetup -d "$loop"
+            }
+            trap cleanup EXIT
+            if ! sudo mount -t gfs2 -o rw,lockproto=lock_nolock "$loop" build/oracle; then
+              sudo dmesg | grep -i gfs2 | tail -25
+              exit 1
+            fi
+            sudo cmp build/expected build/oracle/long-filename-across-slots.bin
+            printf KEEP | sudo cmp - build/oracle/blocker
+            cleanup
+            trap - EXIT
+            fsck.gfs2 -n "$image"
           done
       - name: Sanitizer regression
         run: |
           make clean
           make CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" check
 
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Infiltrator-Projects/Libraries
+          ref: ecacf55dda7d9cdcd3ec55cfb53321c099531d06
+          path: Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Infiltrator-Projects/Defragmenter
+          ref: 8c258ea4aa5eb0961a244509be7c7c6a00f64570
+          submodules: recursive
+          path: consumer
+          persist-credentials: false
+      - name: Exercise the extracted package with the actual Defragmenter media worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh scripts/build-release.sh portable dist
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          dpkg-deb -x "dist/infiltrator-filesystem-gfs2_$(cat VERSION)_amd64.deb" "$work"
+          export IFS_TEST_MODULE_PARENT="$work/System"
+          module="$IFS_TEST_MODULE_PARENT/Filesystems/GFS2.so"
+          cmp build/GFS2.so "$module"
+          bash tests/check-single-driver.sh "$module"
+          sha256sum "$module"
+          cd consumer/defragger
+          common=$PWD/shared/infiltratr-common
+          sed "s/@DEFRAGMENTER_PACKAGE_VERSION@/$(cat VERSION)/" src/core/version.h.in > "$work/version.h"
+          # The consumer's testing switch selects a private module directory.
+          # All corpus, mutation and interruption code is the upstream worker.
+          cc -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -DIFS_MODULE_TESTING \
+            -Itest_media -Inative -Isrc/core -I"$work" -I"$common/include" \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            tests/test_test_media_raw.c tests/test_media_catalogue_fixture.c \
+            test_media/test_media_{raw,core,common_v2,reserved}.c \
+            native/filesystem_module_host.c src/core/ld_*.c \
+            "$common"/src/{arithmetic,core,token,posix,posix_io,posix_path,filesystem_module_loader,format,escape,posix_numeric}.c \
+            -o "$work/media" -lpthread -lcrypto -ldl -lm
+          for op in preflight preflight-corpus; do "$work/media" "$op" gfs2; done
+          for op in qualify-create verify verify-corruption qualify-defrag; do
+            "$work/media" "$op" gfs2 "$work/corpus.img"
+          done
+          "$work/media" qualify-create gfs2 "$work/growth.img"
+          "$work/media" qualify-growth gfs2 "$work/growth.img"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gfs2-utils
+          fsck.gfs2 -n "$work/corpus.img"
+          fsck.gfs2 -n "$work/growth.img"
+          "$work/media" preflight-mutations gfs2
+          "$work/media" qualify-recovery gfs2
+
   publish:
-    needs: recognition
+    needs: [recognition, media]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -104,4 +199,4 @@ jobs:
           test ! -e "/$pdf"
           test ! -e "/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "GFS2 v$version" --notes "Bounded offline read-only Common V2 provider and reference PDF. Requires exclusive stable lock_nolock media with one clean journal; stuffed directories and ordinary file data supported. No clustered mount, extended-hash traversal, mutation, kernel or physical BOOT qualification." "dist/$deb" "$run"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "GFS2 v$version" --notes "Single-journal offline GFS2 format 1802 with root files, metadata transactions, allocation reporting and relocation. Tests use kernel readback of clean and interrupted images and fsck.gfs2. Clustered operation and arbitrary foreign-volume updates remain unsupported." "dist/$deb" "$run"

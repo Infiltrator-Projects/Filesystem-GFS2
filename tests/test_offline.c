@@ -46,7 +46,7 @@ static int cancelled(void *ctx){(void)ctx;return 0;}
 #define CHECK(x) do {if(!(x)){fprintf(stderr,"GFS2 format line %d: %s\n",__LINE__,#x);goto done;}}while(0)
 int main(int argc,char **argv)
 {
-    if(argc!=4)return 2;
+    if(argc!=4&&argc!=5)return 2;
     void *lib=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);
     if(!lib){fprintf(stderr,"%s\n",dlerror());return 2;}
     IfsFsModuleApiEntryV2 get=NULL;
@@ -128,6 +128,17 @@ int main(int argc,char **argv)
                 int rc=d->execute(mount,plan,&moved);
                 if(rc!=IFS_FS_IO_ERROR||m.fail_flush)fprintf(stderr,"policy=%u fault=%u remaining=%u rc=%d\n",policy,fault,m.fail_flush,rc);
                 CHECK(rc==IFS_FS_IO_ERROR&&!m.fail_flush);
+                if(argc==5&&policy==0&&fault==2){
+                    /* Hand the independent kernel oracle a dirty log BEFORE
+                     * replay or any home metadata update. */
+                    int out=open(argv[4],O_CREAT|O_EXCL|O_NOFOLLOW|O_WRONLY,0600);
+                    CHECK(out>=0);
+                    for(uint64_t a=0;a<m.bytes;a+=65536){
+                        CHECK(pread(m.fd,got,65536,(off_t)a)==65536);
+                        CHECK(write(out,got,65536)==65536);
+                    }
+                    CHECK(!close(out));
+                }
             }else{
                 CHECK(!d->execute(mount,plan,&moved)&&moved>=sizeof(src));
                 CHECK(!d->verify(mount,plan));
