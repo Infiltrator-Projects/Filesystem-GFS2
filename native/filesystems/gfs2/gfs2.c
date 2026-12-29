@@ -5,7 +5,7 @@
  * Recognition is deliberately separate from journal and mount qualification.
  */
 #include <infiltratr/filesystem_module_v2.h>
-#include <infiltratr/filesystem_partition_provider_v2.h>
+#include "filesystem_partition_provider_v2.h"
 
 #define MAGIC UINT32_C(0x01161970)
 #define SB_OFFSET UINT64_C(65536)
