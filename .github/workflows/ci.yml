@@ -120,7 +120,7 @@ jobs:
           sh scripts/build-release.sh portable dist
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          dpkg-deb -x "dist/infiltrator-filesystem-gfs2_$(cat VERSION)_amd64.deb" "$work"
+          dpkg-deb -x "dist/filesystem-gfs2_$(cat VERSION)_amd64.deb" "$work"
           export IFS_TEST_MODULE_PARENT="$work/System"
           module="$IFS_TEST_MODULE_PARENT/Filesystems/GFS2.so"
           cmp build/GFS2.so "$module"
@@ -190,11 +190,11 @@ jobs:
           sed -e "s/@SOURCE@/$GITHUB_SHA/g" -e "s/@COMMON@/$common/g" -e "s/@SOURCE_HASH@/$source_hash/g" -e "s/@COMMON_HASH@/$common_hash/g" -e "s/@VERSION@/$version/g" scripts/installer.in > "$run"
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
-          deb="infiltrator-filesystem-gfs2_${version}_amd64.deb"
+          deb="filesystem-gfs2_${version}_amd64.deb"
           pdf="System/Resources/Documentation/Filesystem-GFS2.pdf"
           so="System/Filesystems/GFS2.so"
           for package in "dist/$deb" "$work/native/$deb"; do
-            test "$(dpkg-deb -f "$package" Package)" = 'infiltrator-filesystem-gfs2'
+            test "$(dpkg-deb -f "$package" Package)" = 'filesystem-gfs2'
             test "$(dpkg-deb -f "$package" Version)" = "$version"
             test "$(dpkg-deb -f "$package" Architecture)" = amd64
             expected=$(printf './%s\n' "$pdf" "$so" | sort)
@@ -210,7 +210,7 @@ jobs:
           sudo dpkg -i "$work/native/$deb"
           cmp "docs/GFS2.pdf" "/$pdf"
           cmp "$work/extract/$so" "/$so"
-          sudo dpkg --purge infiltrator-filesystem-gfs2
+          sudo dpkg --purge filesystem-gfs2
           test ! -e "/$pdf"
           test ! -e "/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"

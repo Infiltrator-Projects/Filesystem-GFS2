@@ -17,7 +17,7 @@ test "$(head -c 5 "$pdf")" = '%PDF-'
 install -Dm644 "$pdf" "$stage/System/Resources/Documentation/Filesystem-$name.pdf"
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<EOF
-Package: infiltrator-filesystem-$slug
+Package: filesystem-$slug
 Version: $version
 Architecture: amd64
 Maintainer: Infiltrator Projects
@@ -26,4 +26,4 @@ Priority: optional
 Description: $name filesystem technical documentation (no runtime driver)
  This package contains only the filesystem reference PDF.
 EOF
-dpkg-deb --build --root-owner-group "$stage" "$out/infiltrator-filesystem-${slug}_${version}_amd64.deb"
+dpkg-deb --build --root-owner-group "$stage" "$out/filesystem-${slug}_${version}_amd64.deb"
