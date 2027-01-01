@@ -28,7 +28,12 @@ jobs:
           version=$(cat DOCUMENTATION_VERSION)
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          if gh release view "v$version" >/dev/null 2>&1; then
+          # The native provider now ships the handbook under its own version.
+          # Retain the original documentation-only tag and test both packaging paths.
+          provider=$(cat VERSION)
+          if dpkg --compare-versions "$version" lt "$provider"; then
+            echo "Checking the PDF without republishing the historical v$version package."
+          elif gh release view "v$version" >/dev/null 2>&1; then
             test "$(git ls-remote origin "refs/tags/v$version" | cut -f1)" = "$GITHUB_SHA"
             exit 0
           fi
@@ -57,4 +62,8 @@ jobs:
           sudo dpkg --purge infiltrator-filesystem-gfs2
           test ! -e "/$path"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          if dpkg --compare-versions "$version" lt "$provider"; then
+            echo "Both handbook packages passed. The native release owns publication."
+            exit 0
+          fi
           gh release create "v$version" --target "$GITHUB_SHA" --title "GFS2 documentation v$version" --notes "Documentation-only release. No filesystem driver or runtime capability is installed." "dist/$deb" "$run"
