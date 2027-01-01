@@ -14,7 +14,7 @@ trap 'rm -rf -- "$stage"' EXIT HUP INT TERM
 pdf="docs/$name.pdf"
 test -s "$pdf"
 test "$(head -c 5 "$pdf")" = '%PDF-'
-install -Dm644 "$pdf" "$stage/System/Resources/Documentation/Filesystem-$name.pdf"
+install -Dm644 "$pdf" "$stage/System/Resources/Manuals/Filesystems/GFS2.pdf"
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<EOF
 Package: filesystem-$slug

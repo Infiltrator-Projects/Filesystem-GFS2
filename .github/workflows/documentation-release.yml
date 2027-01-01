@@ -47,7 +47,7 @@ jobs:
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
           deb="filesystem-gfs2_${version}_amd64.deb"
-          path="System/Resources/Documentation/Filesystem-GFS2.pdf"
+          path="System/Resources/Manuals/Filesystems/GFS2.pdf"
           for package in "dist/$deb" "$work/native/$deb"; do
             test "$(dpkg-deb -f "$package" Package)" = 'filesystem-gfs2'
             test "$(dpkg-deb -f "$package" Version)" = "$version"

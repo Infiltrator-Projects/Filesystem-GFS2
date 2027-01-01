@@ -121,7 +121,7 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           dpkg-deb -x "dist/filesystem-gfs2_$(cat VERSION)_amd64.deb" "$work"
-          export IFS_TEST_MODULE_PARENT="$work/System"
+          export IFS_TEST_MODULE_PARENT="$work/System/Libraries"
           module="$IFS_TEST_MODULE_PARENT/Filesystems/GFS2.so"
           cmp build/GFS2.so "$module"
           bash tests/check-single-driver.sh "$module"
@@ -191,8 +191,8 @@ jobs:
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
           deb="filesystem-gfs2_${version}_amd64.deb"
-          pdf="System/Resources/Documentation/Filesystem-GFS2.pdf"
-          so="System/Filesystems/GFS2.so"
+          pdf="System/Resources/Manuals/Filesystems/GFS2.pdf"
+          so="System/Libraries/Filesystems/GFS2.so"
           for package in "dist/$deb" "$work/native/$deb"; do
             test "$(dpkg-deb -f "$package" Package)" = 'filesystem-gfs2'
             test "$(dpkg-deb -f "$package" Version)" = "$version"
