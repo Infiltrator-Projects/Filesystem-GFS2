@@ -120,17 +120,30 @@ static int probe(const IfsFsHostRuntimeV2 *host, uint32_t *variant)
 #include "open.h"
 #include "update.h"
 #include "relocate.h"
-static const IfsFsCoreOpsV2 core={
- .header={IFS_FS_GROUP_ABI_V2,sizeof(IfsFsCoreOpsV2),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
- .create=create_file,.write=write_file,.truncate=truncate_file,.remove=remove_file,.rename=rename_file,
- .probe=probe,.mount=mount_volume,.unmount=unmount_volume,.stat=mounted_stat,.directory_entry=mounted_directory_entry,.read=mounted_read
+#include "filesystem_identity_v2.h"
+
+static int identify_format_v2(const IfsFsHostRuntimeV2 *h)
+{
+    uint8_t b[8];
+    int rc = ifs_id_read(h, 65536u, b, sizeof b);
+    if (rc) return rc;
+    return ifs_id_be32(b) == 0x01161970u && ifs_id_be32(b + 4) == 1u ? IFS_FS_OK : IFS_FS_NOT_FOUND;
+}
+
+static const IfsFsIdentityCoreV2 core={
+    {
+        .header={IFS_FS_GROUP_ABI_V2,sizeof(IfsFsIdentityCoreV2),IFS_FS_GROUP_CORE,0,IFS_FS_CORE_ALL},
+        .create=create_file,.write=write_file,.truncate=truncate_file,.remove=remove_file,.rename=rename_file,
+        .probe=probe,.mount=mount_volume,.unmount=unmount_volume,.stat=mounted_stat,.directory_entry=mounted_directory_entry,.read=mounted_read
+    },
+    IFS_FS_IDENTITY_TAG_V2, identify_format_v2
 };
 static const IfsFsGroupHeaderV2 *query(uint32_t id,uint32_t min,uint32_t max){
  if(min>2u||max<2u)return NULL;
  if(id==IFS_FS_GROUP_FORMAT_PROFILE)return &format_ops.header;
  if(id==IFS_FS_GROUP_ALLOCATION)return &allocation_ops.header;
  if(id==IFS_FS_GROUP_DEFRAG)return &defrag_ops.header;
- if(id==IFS_FS_GROUP_CORE)return &core.header;
+ if(id==IFS_FS_GROUP_CORE)return &core.base.header;
  return id==IFS_FS_GROUP_VOLUME?&volume_ops.header:NULL;
 }
 static const IfsPartitionModuleV2 api = {
